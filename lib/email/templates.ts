@@ -28,6 +28,36 @@ interface BookingDetails {
   bookingDate: string;
 }
 
+function formatBookingDateTime(dateValue: string): string {
+  const parsed = new Date(dateValue);
+  if (Number.isNaN(parsed.getTime())) return dateValue;
+
+  return parsed.toLocaleString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Asia/Kolkata',
+  });
+}
+
+function formatStayDate(dateValue: string): string {
+  // Parse YYYY-MM-DD safely without timezone shift
+  const parts = dateValue.split('-').map(Number);
+  if (parts.length === 3 && parts.every((n) => !Number.isNaN(n))) {
+    const [year, month, day] = parts;
+    const utcDate = new Date(Date.UTC(year, month - 1, day));
+    return utcDate.toLocaleDateString('en-IN', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'UTC',
+    });
+  }
+  return dateValue;
+}
+
 const emailStyles = `
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -260,6 +290,10 @@ export function generateGuestConfirmationEmail(booking: BookingDetails): string 
           <div class="info-value">${booking.propertyName}</div>
         </div>
         <div class="info-row">
+          <div class="info-label">Booking Date</div>
+          <div class="info-value">${formatBookingDateTime(booking.bookingDate)}</div>
+        </div>
+        <div class="info-row">
           <div class="info-label">Guests</div>
           <div class="info-value">${booking.numberOfGuests} ${booking.numberOfGuests === 1 ? 'person' : 'people'}</div>
         </div>
@@ -275,13 +309,13 @@ export function generateGuestConfirmationEmail(booking: BookingDetails): string 
         ${booking.checkInDate ? `
         <div class="info-row">
           <div class="info-label">Check-in</div>
-          <div class="info-value">${booking.checkInDate} at 4:00 PM</div>
+          <div class="info-value">${formatStayDate(booking.checkInDate)} at 4:00 PM</div>
         </div>
         ` : ''}
         ${booking.checkOutDate ? `
         <div class="info-row">
           <div class="info-label">Check-out</div>
-          <div class="info-value">${booking.checkOutDate} at 11:00 AM</div>
+          <div class="info-value">${formatStayDate(booking.checkOutDate)} at 11:00 AM</div>
         </div>
         ` : ''}
       </div>
@@ -392,13 +426,7 @@ export function generateAdminNotificationEmail(booking: BookingDetails): string 
     <div class="content">
       <h1 class="title" style="color: #1e40af;">New Reservation Received</h1>
       <p class="subtitle">
-        ${new Date(booking.bookingDate).toLocaleString('en-IN', {
-          day: 'numeric',
-          month: 'short',
-          year: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit'
-        })}
+        Booked on ${formatBookingDateTime(booking.bookingDate)}
       </p>
 
       <!-- Reference Number -->
@@ -442,6 +470,10 @@ export function generateAdminNotificationEmail(booking: BookingDetails): string 
       <!-- Booking Details -->
       <div class="info-grid">
         <div class="info-row">
+          <div class="info-label">Booking Date</div>
+          <div class="info-value">${formatBookingDateTime(booking.bookingDate)}</div>
+        </div>
+        <div class="info-row">
           <div class="info-label">Property</div>
           <div class="info-value">${booking.propertyName}</div>
         </div>
@@ -469,13 +501,13 @@ export function generateAdminNotificationEmail(booking: BookingDetails): string 
         ${booking.checkInDate ? `
         <div class="info-row">
           <div class="info-label">Check-in</div>
-          <div class="info-value">${booking.checkInDate}</div>
+          <div class="info-value">${formatStayDate(booking.checkInDate)}</div>
         </div>
         ` : ''}
         ${booking.checkOutDate ? `
         <div class="info-row">
           <div class="info-label">Check-out</div>
-          <div class="info-value">${booking.checkOutDate}</div>
+          <div class="info-value">${formatStayDate(booking.checkOutDate)}</div>
         </div>
         ` : ''}
       </div>

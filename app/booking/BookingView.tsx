@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import type { Property } from '@/types';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { Button } from '@/components/ui/Button';
+import { DatePicker } from '@/components/ui/DatePicker';
 import { Input } from '@/components/ui/Input';
 import { useToast } from '@/components/toast/useToast';
 import {
@@ -27,10 +28,21 @@ export function BookingView({
   const router = useRouter();
 
   const [step, setStep] = useState(1);
+  const [checkIn, setCheckIn] = useState(checkInDate ?? '');
+  const [checkOut, setCheckOut] = useState(checkOutDate ?? '');
   const [numberOfGuests, setNumberOfGuests] = useState(initialGuests);
   const [vegCount, setVegCount] = useState(initialGuests);
   const [nonVegCount, setNonVegCount] = useState(0);
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
+
+  const handleCheckInChange = (newCheckIn: string) => {
+    setCheckIn(newCheckIn);
+    if (checkOut && newCheckIn && checkOut <= newCheckIn) {
+      setCheckOut('');
+    }
+  };
+
+  const todayIso = new Date().toISOString().split('T')[0];
 
   const [formData, setFormData] = useState({
     fullName: '',
@@ -48,7 +60,7 @@ export function BookingView({
   const advanceAmount = Math.round(finalTotal * 0.5); // 50% advance
   const remainingAmount = finalTotal - advanceAmount; // 50% remaining
 
-  const validateStep1 = () => {
+  const validateBookingFields = () => {
     if (!formData.fullName.trim()) {
       showToast({
         type: 'error',
@@ -69,6 +81,22 @@ export function BookingView({
       showToast({
         type: 'error',
         message: 'Please enter a valid 10-digit phone number.',
+      });
+      return false;
+    }
+
+    if (!checkIn || !checkOut) {
+      showToast({
+        type: 'error',
+        message: 'Please select both check-in and check-out dates.',
+      });
+      return false;
+    }
+
+    if (checkOut <= checkIn) {
+      showToast({
+        type: 'error',
+        message: 'Check-out date must be after check-in date.',
       });
       return false;
     }
@@ -100,49 +128,10 @@ export function BookingView({
     return true;
   };
 
-
-
   const handleSubmitBooking = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    // Validate required fields
-    if (!formData.fullName.trim()) {
-      showToast({
-        type: 'error',
-        message: 'Please enter your full name.',
-      });
-      return;
-    }
-
-    if (!formData.email.trim() || !formData.email.includes('@')) {
-      showToast({
-        type: 'error',
-        message: 'Please enter a valid email address.',
-      });
-      return;
-    }
-
-    if (!formData.phone.trim() || formData.phone.replace(/\D/g, '').length < 10) {
-      showToast({
-        type: 'error',
-        message: 'Please enter a valid 10-digit phone number.',
-      });
-      return;
-    }
-
-    if (numberOfGuests < 1) {
-      showToast({
-        type: 'error',
-        message: 'Please enter number of guests (minimum 1).',
-      });
-      return;
-    }
-
-    if (!formData.dataConsent) {
-      showToast({
-        type: 'error',
-        message: 'Please accept the data collection consent to proceed.',
-      });
+    if (!validateBookingFields()) {
       return;
     }
 
@@ -182,8 +171,8 @@ export function BookingView({
           numberOfGuests: numberOfGuests,
           vegCount: vegCount,
           nonVegCount: nonVegCount,
-          checkInDate: checkInDate,
-          checkOutDate: checkOutDate,
+          checkInDate: checkIn,
+          checkOutDate: checkOut,
           addons: [],
           basePrice,
           addonTotal: 0,
@@ -360,6 +349,20 @@ export function BookingView({
                     setVegCount(newGuests - newNonVeg);
                   }}
                 />
+                <DatePicker
+                  label="Check-in Date *"
+                  placeholder="Select Check-in"
+                  value={checkIn}
+                  onChange={handleCheckInChange}
+                  minDate={todayIso}
+                />
+                <DatePicker
+                  label="Check-out Date *"
+                  placeholder="Select Check-out"
+                  value={checkOut}
+                  onChange={setCheckOut}
+                  minDate={checkIn || todayIso}
+                />
               </div>
 
               {/* Veg/Non-Veg Breakdown */}
@@ -445,7 +448,7 @@ export function BookingView({
               <div className="flex justify-end pt-4">
                 <Button
                   onClick={() => {
-                    if (validateStep1()) {
+                    if (validateBookingFields()) {
                       setStep(2);
                     }
                   }}
@@ -588,6 +591,20 @@ export function BookingView({
                 </span>
               </div>
             </div>
+
+            {/* Stay Dates */}
+            {(checkIn || checkOut) && (
+              <div className="grid grid-cols-2 gap-3 text-xs pt-4 border-t border-mist">
+                <div>
+                  <span className="text-forest-deep/60 block">Check-in</span>
+                  <span className="font-semibold text-forest-deep">{checkIn || 'Not selected'}</span>
+                </div>
+                <div>
+                  <span className="text-forest-deep/60 block">Check-out</span>
+                  <span className="font-semibold text-forest-deep">{checkOut || 'Not selected'}</span>
+                </div>
+              </div>
+            )}
 
             {/* Price Calculations */}
             <div className="space-y-2 text-xs text-forest-deep/80 pt-4 border-t border-mist">

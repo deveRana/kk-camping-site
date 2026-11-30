@@ -446,11 +446,27 @@ export function PropertyDetailView({
           <span className="font-display text-2xl font-semibold text-forest">₹{property.price.toLocaleString()}</span>
           <span className="text-xs text-forest-deep/60 ml-1">/ person</span>
         </div>
-        <Link href={bookingHref}>
-          <Button variant="primary" size="md">
-            Reserve Now
+        {checkIn && checkOut ? (
+          <Link href={bookingHref}>
+            <Button variant="primary" size="md">
+              Reserve Now
+            </Button>
+          </Link>
+        ) : (
+          <Button
+            variant="primary"
+            size="md"
+            className="opacity-60 cursor-not-allowed"
+            onClick={() => {
+              showToast({
+                type: 'error',
+                message: 'Please select check-in and check-out dates to proceed',
+              });
+            }}
+          >
+            Select Dates
           </Button>
-        </Link>
+        )}
       </div>
     </div>
   );

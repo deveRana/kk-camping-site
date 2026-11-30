@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
     } = body;
 
     // Validate required fields
-    if (!referenceId || !propertyId || !propertyName || !guestName || !guestEmail || !guestPhone || !numberOfGuests || !totalAmount) {
+    if (!referenceId || !propertyId || !propertyName || !guestName || !guestEmail || !guestPhone || !numberOfGuests || !totalAmount || !checkInDate || !checkOutDate) {
       return NextResponse.json(
         { error: 'Missing required fields' },
         { status: 400 }
