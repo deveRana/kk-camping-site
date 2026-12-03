@@ -372,3 +372,19 @@ export async function getBookings(): Promise<SanityBooking[]> {
   const rows = await client.fetch(BOOKINGS_QUERY, {}, { next: { revalidate: 30 } });
   return rows;
 }
+
+const BOOKING_BY_REF_QUERY = defineQuery(
+  `*[_type == "booking" && referenceId == $ref][0]{
+    _id, referenceId, guestName, guestEmail, guestPhone, guestCity,
+    propertyName, propertyCategory, numberOfGuests, vegCount, nonVegCount,
+    checkInDate, checkOutDate, addons,
+    basePrice, addonTotal, discount, couponCode, totalAmount,
+    advanceAmount, remainingAmount,
+    paymentMethod, paymentStatus, bookingDate
+  }`,
+);
+
+/** Fetch a single booking by reference ID (never loads other guests' data). */
+export async function getBookingByRef(ref: string): Promise<SanityBooking | null> {
+  return client.fetch(BOOKING_BY_REF_QUERY, { ref }, { cache: 'no-store' });
+}

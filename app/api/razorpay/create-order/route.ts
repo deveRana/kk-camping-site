@@ -1,15 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createRazorpayOrder } from '@/lib/razorpay/server';
-import { sanitizeString } from '@/lib/validation';
+import { writeClient } from '@/lib/sanity/client';
 
 /**
  * POST /api/razorpay/create-order
  *
- * Creates a Razorpay order for payment processing
+ * Creates a Razorpay order for an existing pending booking. The amount is taken
+ * from the booking stored in Sanity (never from the browser).
  */
 export async function POST(request: NextRequest) {
   try {
-    // Validate content-type
     const contentType = request.headers.get('content-type');
     if (!contentType || !contentType.includes('application/json')) {
       return NextResponse.json(
@@ -18,45 +18,45 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const body = await request.json();
-    const { amount, currency, receipt, guestName, guestEmail, propertyName } = body;
+    const { bookingReferenceId } = await request.json();
 
-    // Validate required fields
-    if (!amount || typeof amount !== 'number' || amount <= 0) {
+    if (!bookingReferenceId || typeof bookingReferenceId !== 'string') {
       return NextResponse.json(
-        { error: 'Invalid amount. Must be a positive number.' },
+        { error: 'Booking reference ID is required' },
         { status: 400 }
       );
     }
 
-    if (amount > 1000000) {
+    const booking = await writeClient.fetch(
+      `*[_type == "booking" && referenceId == $ref][0]{ _id, guestName, guestEmail, propertyName, numberOfGuests, advanceAmount, paymentStatus }`,
+      { ref: bookingReferenceId }
+    );
+
+    if (!booking) {
+      return NextResponse.json({ error: 'Booking not found' }, { status: 404 });
+    }
+
+    if (booking.paymentStatus === 'paid') {
       return NextResponse.json(
-        { error: 'Amount exceeds maximum limit of ₹10,00,000' },
-        { status: 400 }
+        { error: 'This booking is already paid.' },
+        { status: 409 }
       );
     }
 
-    if (!receipt || typeof receipt !== 'string') {
-      return NextResponse.json(
-        { error: 'Receipt ID is required' },
-        { status: 400 }
-      );
+    const amount = Number(booking.advanceAmount);
+    if (!amount || amount <= 0 || amount > 1000000) {
+      return NextResponse.json({ error: 'Invalid booking amount' }, { status: 400 });
     }
 
-    // Sanitize string inputs
-    const sanitizedReceipt = sanitizeString(receipt, 40);
-    const sanitizedGuestName = guestName ? sanitizeString(guestName, 100) : undefined;
-    const sanitizedPropertyName = propertyName ? sanitizeString(propertyName, 100) : undefined;
-
-    // Create Razorpay order
     const result = await createRazorpayOrder({
       amount,
-      currency: currency || 'INR',
-      receipt: sanitizedReceipt,
+      currency: 'INR',
+      receipt: bookingReferenceId.slice(0, 40),
       notes: {
-        guestName: sanitizedGuestName || 'N/A',
-        guestEmail: guestEmail || 'N/A',
-        propertyName: sanitizedPropertyName || 'N/A',
+        bookingReferenceId,
+        guestName: booking.guestName || 'N/A',
+        guestEmail: booking.guestEmail || 'N/A',
+        propertyName: booking.propertyName || 'N/A',
       },
     });
 
@@ -68,7 +68,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Return order details (safe to send to frontend)
+    // Remember which order belongs to this booking (checked on verification)
+    await writeClient.patch(booking._id).set({ razorpayOrderId: result.order.id }).commit();
+
     return NextResponse.json({
       success: true,
       orderId: result.order.id,

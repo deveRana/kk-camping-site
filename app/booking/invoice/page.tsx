@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { getBookings } from '@/lib/sanity/data';
+import { getBookingByRef } from '@/lib/sanity/data';
 
 export default async function InvoicePage({
   searchParams,
@@ -13,8 +13,7 @@ export default async function InvoicePage({
   }
 
   // Fetch booking from Sanity
-  const bookings = await getBookings();
-  const booking = bookings.find((b) => b.referenceId === ref);
+  const booking = await getBookingByRef(ref);
 
   if (!booking) {
     notFound();

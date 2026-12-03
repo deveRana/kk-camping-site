@@ -20,8 +20,6 @@ export async function POST(request: NextRequest) {
     const {
       referenceId,
       propertyId,
-      propertyName,
-      propertyCategory,
       guestName,
       guestEmail,
       guestPhone,
@@ -31,24 +29,13 @@ export async function POST(request: NextRequest) {
       nonVegCount,
       checkInDate,
       checkOutDate,
-      addons,
-      basePrice,
-      addonTotal,
-      discount,
-      couponCode,
-      totalAmount,
-      advanceAmount,
-      remainingAmount,
-      paymentMethod,
       notes,
       dataConsent,
       consentTimestamp,
-      paymentStatus,
-      razorpayOrderId,
     } = body;
 
     // Validate required fields
-    if (!referenceId || !propertyId || !propertyName || !guestName || !guestEmail || !guestPhone || !numberOfGuests || !totalAmount || !checkInDate || !checkOutDate) {
+    if (!referenceId || !propertyId || !guestName || !guestEmail || !guestPhone || !numberOfGuests || !checkInDate || !checkOutDate) {
       return NextResponse.json(
         { error: 'Missing required fields' },
         { status: 400 }
@@ -70,8 +57,30 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Validate and sanitize input data
-    const validation = validateBookingData(body);
+    // Prices are NEVER trusted from the browser: look the property up in Sanity
+    // and compute everything on the server.
+    const property = await writeClient.fetch(
+      `*[_type == "property" && _id == $id][0]{ title, category, price }`,
+      { id: String(propertyId) }
+    );
+
+    if (!property || typeof property.price !== 'number') {
+      return NextResponse.json({ error: 'Property not found' }, { status: 404 });
+    }
+
+    const guests = Number(numberOfGuests);
+    const basePrice = property.price * guests;
+    const totalAmount = basePrice;
+    const advanceAmount = Math.round(totalAmount * 0.5);
+    const remainingAmount = totalAmount - advanceAmount;
+
+    // Validate and sanitize input data (using the server-computed amounts)
+    const validation = validateBookingData({
+      ...body,
+      basePrice,
+      totalAmount,
+      paymentMethod: 'razorpay',
+    });
     if (!validation.isValid) {
       return NextResponse.json(
         { error: 'Invalid input data', details: validation.errors },
@@ -82,23 +91,30 @@ export async function POST(request: NextRequest) {
     // Sanitize data to prevent injection attacks
     const sanitizedData = sanitizeBookingData(body);
 
-    // Determine booking status based on payment status
-    // If payment is pending (Razorpay), booking is initially 'pending'
-    // If payment is already completed (manual/cash), booking is 'confirmed'
-    const bookingStatus = paymentStatus === 'pending' ? 'pending' : 'confirmed';
-    const bookingPaymentStatus = paymentStatus || 'paid';
+    // Reference IDs are generated client-side: make sure it's not already taken
+    const existing = await writeClient.fetch(
+      `count(*[_type == "booking" && referenceId == $ref])`,
+      { ref: referenceId }
+    );
+    if (existing > 0) {
+      return NextResponse.json(
+        { error: 'Booking reference already exists. Please try again.' },
+        { status: 409 }
+      );
+    }
 
-    // Create booking document in Sanity
+    // Bookings are ALWAYS created as pending/unpaid. They are confirmed only by
+    // /api/razorpay/verify-payment after the payment is verified with Razorpay.
     const booking = await writeClient.create({
       _type: 'booking',
       referenceId,
       bookingDate: new Date().toISOString(),
-      status: bookingStatus,
+      status: 'pending',
 
-      // Property details
-      propertyId,
-      propertyName,
-      propertyCategory,
+      // Property details (from Sanity)
+      propertyId: String(propertyId),
+      propertyName: property.title,
+      propertyCategory: property.category,
 
       // Guest details (sanitized)
       guestName: sanitizedData.guestName,
@@ -107,26 +123,24 @@ export async function POST(request: NextRequest) {
       guestCity: sanitizedData.guestCity,
 
       // Booking details
-      numberOfGuests,
+      numberOfGuests: guests,
       ...(vegCount !== undefined && { vegCount: Number(vegCount) }),
       ...(nonVegCount !== undefined && { nonVegCount: Number(nonVegCount) }),
       checkInDate,
       checkOutDate,
-      addons: addons || [],
+      addons: [],
 
-      // Pricing (sanitized)
-      basePrice: Number(basePrice),
-      addonTotal: Number(addonTotal) || 0,
-      discount: Number(discount) || 0,
-      couponCode: sanitizedData.couponCode,
-      totalAmount: Number(totalAmount),
-      ...(advanceAmount !== undefined && { advanceAmount: Number(advanceAmount) }),
-      ...(remainingAmount !== undefined && { remainingAmount: Number(remainingAmount) }),
+      // Pricing (server-computed)
+      basePrice,
+      addonTotal: 0,
+      discount: 0,
+      totalAmount,
+      advanceAmount,
+      remainingAmount,
 
       // Payment
-      paymentMethod,
-      paymentStatus: bookingPaymentStatus,
-      ...(razorpayOrderId && { razorpayOrderId }),
+      paymentMethod: 'razorpay',
+      paymentStatus: 'pending',
 
       // Notes (sanitized)
       notes: sanitizedData.notes,
@@ -137,81 +151,6 @@ export async function POST(request: NextRequest) {
       consentIpAddress: request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || 'unknown',
     });
 
-    // Only create payment record and send emails if payment is not pending
-    // For Razorpay payments, these will be done in the verify-payment endpoint
-    let payment = null;
-    let emailResults = null;
-
-    if (paymentStatus !== 'pending') {
-      // Create payment record for non-Razorpay payments (manual/cash)
-      const transactionId = `TXN-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-
-      payment = await writeClient.create({
-        _type: 'payment',
-        transactionId,
-        bookingReference: {
-          _type: 'reference',
-          _ref: booking._id,
-        },
-        bookingReferenceId: referenceId,
-        paymentDate: new Date().toISOString(),
-
-        // Customer details
-        customerName: guestName,
-        customerEmail: guestEmail,
-        customerPhone: guestPhone,
-
-        // Payment details
-        amount: totalAmount,
-        paymentType: 'full',
-        paymentMethod,
-        paymentStatus: 'success',
-        currency: 'INR',
-
-        // Additional
-        paymentGateway: 'Manual',
-        notes: `Full payment for booking ${referenceId}`,
-      });
-
-      // Prepare booking details for email templates
-      const bookingDetails = {
-        referenceId,
-        guestName,
-        guestEmail,
-        guestPhone,
-        guestCity,
-        propertyName,
-        propertyCategory,
-        numberOfGuests,
-        ...(vegCount !== undefined && { vegCount }),
-        ...(nonVegCount !== undefined && { nonVegCount }),
-        checkInDate,
-        checkOutDate,
-        addons: addons || [],
-        basePrice,
-        addonTotal: addonTotal || 0,
-        discount: discount || 0,
-        couponCode,
-        totalAmount,
-        ...(advanceAmount !== undefined && { advanceAmount }),
-        ...(remainingAmount !== undefined && { remainingAmount }),
-        paymentMethod,
-        bookingDate: booking.bookingDate,
-      };
-
-      // Generate email templates
-      const guestEmailHtml = generateGuestConfirmationEmail(bookingDetails);
-      const adminEmailHtml = generateAdminNotificationEmail(bookingDetails);
-
-      // Send emails to both guest and admin
-      emailResults = await sendBookingEmails(
-        guestEmail,
-        guestEmailHtml,
-        adminEmailHtml,
-        referenceId
-      );
-    }
-
     return NextResponse.json({
       success: true,
       booking: {
@@ -219,18 +158,6 @@ export async function POST(request: NextRequest) {
         referenceId: booking.referenceId,
         status: booking.status,
       },
-      ...(payment && {
-        payment: {
-          _id: payment._id,
-          transactionId: payment.transactionId,
-        },
-      }),
-      ...(emailResults && {
-        emails: {
-          guestEmailSent: emailResults.guestEmailSent,
-          adminEmailSent: emailResults.adminEmailSent,
-        },
-      }),
     });
   } catch (error) {
     console.error('Error creating booking:', error);

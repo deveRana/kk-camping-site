@@ -1,11 +1,15 @@
 import { createClient } from 'next-sanity';
 
-// Read client (public, cached)
+// Read client (server-side). Uses a read token when available so the dataset can
+// be set to PRIVATE in Sanity (otherwise bookings/payments are publicly readable).
+const readToken = process.env.SANITY_API_READ_TOKEN || process.env.SANITY_API_WRITE_TOKEN;
+
 export const client = createClient({
   projectId: process.env.NEXT_PUBLIC_SANITY_PROJECT_ID!,
   dataset: process.env.NEXT_PUBLIC_SANITY_DATASET!,
   apiVersion: '2024-01-01',
-  useCdn: true,
+  token: readToken,
+  useCdn: !readToken,
 });
 
 // Write client (server-side only, with token for mutations)

@@ -129,6 +129,42 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // The order must be the one created for this booking
+    if (!booking.razorpayOrderId || booking.razorpayOrderId !== razorpay_order_id || payment.order_id !== razorpay_order_id) {
+      console.error('Order mismatch for booking:', bookingReferenceId);
+      return NextResponse.json(
+        { error: 'Payment does not match this booking. Please contact support.' },
+        { status: 400 }
+      );
+    }
+
+    // The amount paid must match the advance amount for this booking
+    const paidAmount = Number(payment.amount) / 100;
+    if (Math.abs(paidAmount - Number(booking.advanceAmount)) > 0.01) {
+      console.error('Amount mismatch for booking:', bookingReferenceId, paidAmount, booking.advanceAmount);
+      return NextResponse.json(
+        { error: 'Payment amount does not match this booking. Please contact support.' },
+        { status: 400 }
+      );
+    }
+
+    // Idempotency: if this payment was already recorded, don't duplicate it or re-send emails
+    const existingPayment = await writeClient.fetch(
+      `*[_type == "payment" && gatewayTransactionId == $pid][0]{ _id, transactionId }`,
+      { pid: razorpay_payment_id }
+    );
+    if (existingPayment) {
+      return NextResponse.json({
+        success: true,
+        verified: true,
+        bookingId: booking._id,
+        paymentId: existingPayment._id,
+        transactionId: existingPayment.transactionId,
+        amount: paidAmount,
+        message: 'Payment already verified',
+      });
+    }
+
     // Update booking status to confirmed
     await writeClient
       .patch(booking._id)
@@ -157,9 +193,9 @@ export async function POST(request: NextRequest) {
       customerPhone: booking.guestPhone,
 
       // Payment details
-      amount: Number(payment.amount) / 100, // Convert paise to INR
+      amount: paidAmount,
       paymentType:
-        booking.totalAmount && Number(payment.amount) / 100 < booking.totalAmount
+        booking.totalAmount && paidAmount < booking.totalAmount
           ? 'advance'
           : 'full',
       paymentMethod: mapPaymentMethod(payment),
@@ -232,7 +268,7 @@ export async function POST(request: NextRequest) {
       bookingId: booking._id,
       paymentId: paymentRecord._id,
       transactionId: paymentRecord.transactionId,
-      amount: Number(payment.amount) / 100,
+      amount: paidAmount,
       message: 'Payment verified successfully',
     });
   } catch (error) {

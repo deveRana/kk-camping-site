@@ -4,7 +4,8 @@
  */
 
 export function validateEmail(email: string): boolean {
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  // Strict charset: also blocks <, >, quotes and & so the value is safe inside HTML emails
+  const emailRegex = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
   return emailRegex.test(email) && email.length <= 254;
 }
 

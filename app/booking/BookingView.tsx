@@ -139,21 +139,7 @@ export function BookingView({
     const refId = `LS-2026-${Math.floor(1000 + Math.random() * 9000)}`;
 
     try {
-      // Step 1: Create Razorpay order (50% advance payment)
-      const orderResult = await createRazorpayOrderAPI({
-        amount: advanceAmount,
-        currency: 'INR',
-        receipt: refId,
-        guestName: formData.fullName,
-        guestEmail: formData.email,
-        propertyName: property.title,
-      });
-
-      if (!orderResult.success || !orderResult.orderId) {
-        throw new Error(orderResult.error || 'Failed to create payment order');
-      }
-
-      // Step 2: Create booking with pending payment status
+      // Step 1: Create the booking (pending). Prices are computed on the server.
       const bookingResponse = await fetch('/api/bookings', {
         method: 'POST',
         headers: {
@@ -162,8 +148,6 @@ export function BookingView({
         body: JSON.stringify({
           referenceId: refId,
           propertyId: property.id,
-          propertyName: property.title,
-          propertyCategory: property.category,
           guestName: formData.fullName,
           guestEmail: formData.email,
           guestPhone: formData.phone,
@@ -173,19 +157,8 @@ export function BookingView({
           nonVegCount: nonVegCount,
           checkInDate: checkIn,
           checkOutDate: checkOut,
-          addons: [],
-          basePrice,
-          addonTotal: 0,
-          discount: 0,
-          couponCode: '',
-          totalAmount: finalTotal,
-          advanceAmount: advanceAmount,
-          remainingAmount: remainingAmount,
-          paymentMethod: 'razorpay',
           dataConsent: formData.dataConsent,
           consentTimestamp: new Date().toISOString(),
-          paymentStatus: 'pending', // Initially pending
-          razorpayOrderId: orderResult.orderId,
         }),
       });
 
@@ -193,6 +166,13 @@ export function BookingView({
 
       if (!bookingData.success) {
         throw new Error(bookingData.error || 'Failed to create booking');
+      }
+
+      // Step 2: Create the Razorpay order (amount comes from the booking on the server)
+      const orderResult = await createRazorpayOrderAPI({ bookingReferenceId: refId });
+
+      if (!orderResult.success || !orderResult.orderId) {
+        throw new Error(orderResult.error || 'Failed to create payment order');
       }
 
       // Step 3: Open Razorpay checkout (50% advance)
