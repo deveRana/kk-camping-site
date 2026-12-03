@@ -4,6 +4,34 @@ import { writeClient } from '@/lib/sanity/client';
 import { sendBookingEmails } from '@/lib/email/client';
 import { generateGuestConfirmationEmail, generateAdminNotificationEmail } from '@/lib/email/templates';
 
+// Map Razorpay's payment.method ('card', 'upi', 'netbanking', 'wallet', ...)
+// to the values allowed by the Sanity payment schema.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function mapPaymentMethod(payment: any): string {
+  switch (payment?.method) {
+    case 'card':
+      return payment.card?.type === 'debit' ? 'debit_card' : 'credit_card';
+    case 'upi':
+      return 'upi';
+    case 'netbanking':
+      return 'netbanking';
+    case 'wallet':
+      return 'wallet';
+    default:
+      return 'other';
+  }
+}
+
+// Map Razorpay card network names to the Sanity cardType list.
+function mapCardNetwork(network?: string): string | undefined {
+  const n = (network || '').toLowerCase();
+  if (n.includes('visa')) return 'Visa';
+  if (n.includes('master')) return 'Mastercard';
+  if (n.includes('rupay')) return 'RuPay';
+  if (n.includes('american') || n.includes('amex')) return 'Amex';
+  return undefined;
+}
+
 /**
  * POST /api/razorpay/verify-payment
  *
@@ -131,7 +159,7 @@ export async function POST(request: NextRequest) {
       // Payment details
       amount: Number(payment.amount) / 100, // Convert paise to INR
       paymentType: 'full',
-      paymentMethod: payment.method || 'razorpay',
+      paymentMethod: mapPaymentMethod(payment),
       paymentStatus: 'success',
       currency: payment.currency || 'INR',
 
@@ -143,7 +171,9 @@ export async function POST(request: NextRequest) {
       // Card/UPI details if available
       ...(payment.card && {
         cardLast4: payment.card.last4,
-        cardType: payment.card.network,
+        ...(mapCardNetwork(payment.card.network) && {
+          cardType: mapCardNetwork(payment.card.network),
+        }),
       }),
       ...(payment.vpa && {
         upiId: payment.vpa,
