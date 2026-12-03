@@ -1,14 +1,15 @@
 import { notFound } from 'next/navigation';
 import { getBookingByRef } from '@/lib/sanity/data';
+import { isValidInvoiceToken } from '@/lib/invoice-token';
 
 export default async function InvoicePage({
   searchParams,
 }: {
-  searchParams: Promise<{ ref?: string }>;
+  searchParams: Promise<{ ref?: string; token?: string }>;
 }) {
-  const { ref } = await searchParams;
+  const { ref, token } = await searchParams;
 
-  if (!ref) {
+  if (!ref || !isValidInvoiceToken(ref, token)) {
     notFound();
   }
 

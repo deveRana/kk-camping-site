@@ -1,3 +1,4 @@
+import { invoiceUrl } from '@/lib/invoice-token';
 /**
  * Clean Email Templates for Lakeora Camping & Cafe
  * Minimal design with essential info + invoice download
@@ -361,7 +362,7 @@ export function generateGuestConfirmationEmail(booking: BookingDetails): string 
 
       <!-- Action Buttons -->
       <div class="button-container">
-        <a href="https://lakeorastay.com/api/invoice?ref=${booking.referenceId}" class="button-primary">
+        <a href="${invoiceUrl(booking.referenceId)}" class="button-primary">
           Download Invoice
         </a>
         <br />

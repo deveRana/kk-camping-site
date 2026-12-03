@@ -1,12 +1,23 @@
 import { NextResponse } from 'next/server';
 import { client } from '@/lib/sanity/client';
+import { isValidInvoiceToken } from '@/lib/invoice-token';
+import { getClientIp, rateLimit } from '@/lib/rate-limit';
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const ref = searchParams.get('ref');
 
+  if (!rateLimit(`invoice:${getClientIp(request)}`, 30, 10 * 60 * 1000)) {
+    return new NextResponse('Too many requests', { status: 429 });
+  }
+
   if (!ref) {
     return new NextResponse('Missing reference ID', { status: 400 });
+  }
+
+  // The link in the confirmation email carries a secret token
+  if (!isValidInvoiceToken(ref, searchParams.get('token'))) {
+    return new NextResponse('Invalid or missing invoice link', { status: 403 });
   }
 
   // Fetch booking from Sanity

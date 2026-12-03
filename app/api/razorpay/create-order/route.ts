@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createRazorpayOrder } from '@/lib/razorpay/server';
 import { writeClient } from '@/lib/sanity/client';
+import { getClientIp, rateLimit } from '@/lib/rate-limit';
 
 /**
  * POST /api/razorpay/create-order
@@ -10,6 +11,10 @@ import { writeClient } from '@/lib/sanity/client';
  */
 export async function POST(request: NextRequest) {
   try {
+    if (!rateLimit(`order:${getClientIp(request)}`, 20, 10 * 60 * 1000)) {
+      return NextResponse.json({ error: 'Too many requests. Please try again later.' }, { status: 429 });
+    }
+
     const contentType = request.headers.get('content-type');
     if (!contentType || !contentType.includes('application/json')) {
       return NextResponse.json(

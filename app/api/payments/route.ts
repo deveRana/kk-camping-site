@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { writeClient } from '@/lib/sanity/client';
-import { validateEmail, validatePhone, sanitizeString } from '@/lib/validation';
 
 // GET endpoint to fetch payments (SECURED - requires authentication)
 export async function GET(request: NextRequest) {

@@ -3,9 +3,19 @@ import { writeClient } from '@/lib/sanity/client';
 import { sendBookingEmails } from '@/lib/email/client';
 import { generateGuestConfirmationEmail, generateAdminNotificationEmail } from '@/lib/email/templates';
 import { validateBookingData, sanitizeBookingData } from '@/lib/validation';
+import { randomInt } from 'crypto';
+import { getClientIp, rateLimit } from '@/lib/rate-limit';
 
 export async function POST(request: NextRequest) {
   try {
+    // Rate limit: 10 booking attempts per IP per 10 minutes
+    if (!rateLimit(`booking:${getClientIp(request)}`, 10, 10 * 60 * 1000)) {
+      return NextResponse.json(
+        { error: 'Too many booking attempts. Please try again in a few minutes.' },
+        { status: 429 }
+      );
+    }
+
     // Validate content-type
     const contentType = request.headers.get('content-type');
     if (!contentType || !contentType.includes('application/json')) {
@@ -18,7 +28,6 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
 
     const {
-      referenceId,
       propertyId,
       guestName,
       guestEmail,
@@ -35,7 +44,7 @@ export async function POST(request: NextRequest) {
     } = body;
 
     // Validate required fields
-    if (!referenceId || !propertyId || !guestName || !guestEmail || !guestPhone || !numberOfGuests || !checkInDate || !checkOutDate) {
+    if (!propertyId || !guestName || !guestEmail || !guestPhone || !numberOfGuests || !checkInDate || !checkOutDate) {
       return NextResponse.json(
         { error: 'Missing required fields' },
         { status: 400 }
@@ -74,9 +83,27 @@ export async function POST(request: NextRequest) {
     const advanceAmount = Math.round(totalAmount * 0.5);
     const remainingAmount = totalAmount - advanceAmount;
 
+    // Generate a unique reference ID on the server (LS-YYYY-NNNN)
+    let referenceId = '';
+    for (let attempt = 0; attempt < 10 && !referenceId; attempt++) {
+      const candidate = `LS-${new Date().getFullYear()}-${randomInt(1000, 10000)}`;
+      const taken = await writeClient.fetch(
+        `count(*[_type == "booking" && referenceId == $ref])`,
+        { ref: candidate }
+      );
+      if (taken === 0) referenceId = candidate;
+    }
+    if (!referenceId) {
+      return NextResponse.json(
+        { error: 'Could not generate a booking reference. Please try again.' },
+        { status: 503 }
+      );
+    }
+
     // Validate and sanitize input data (using the server-computed amounts)
     const validation = validateBookingData({
       ...body,
+      referenceId,
       basePrice,
       totalAmount,
       paymentMethod: 'razorpay',
@@ -90,18 +117,6 @@ export async function POST(request: NextRequest) {
 
     // Sanitize data to prevent injection attacks
     const sanitizedData = sanitizeBookingData(body);
-
-    // Reference IDs are generated client-side: make sure it's not already taken
-    const existing = await writeClient.fetch(
-      `count(*[_type == "booking" && referenceId == $ref])`,
-      { ref: referenceId }
-    );
-    if (existing > 0) {
-      return NextResponse.json(
-        { error: 'Booking reference already exists. Please try again.' },
-        { status: 409 }
-      );
-    }
 
     // Bookings are ALWAYS created as pending/unpaid. They are confirmed only by
     // /api/razorpay/verify-payment after the payment is verified with Razorpay.

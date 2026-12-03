@@ -147,12 +147,7 @@ export async function openRazorpayCheckout(options: RazorpayCheckoutOptions): Pr
  * Create Razorpay order via API
  */
 export async function createRazorpayOrderAPI(params: {
-  amount: number;
-  currency?: string;
-  receipt: string;
-  guestName: string;
-  guestEmail: string;
-  propertyName: string;
+  bookingReferenceId: string;
 }): Promise<{
   success: boolean;
   orderId?: string;

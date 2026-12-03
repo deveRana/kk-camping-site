@@ -136,7 +136,6 @@ export function BookingView({
     }
 
     setIsProcessingPayment(true);
-    const refId = `LS-2026-${Math.floor(1000 + Math.random() * 9000)}`;
 
     try {
       // Step 1: Create the booking (pending). Prices are computed on the server.
@@ -146,7 +145,6 @@ export function BookingView({
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          referenceId: refId,
           propertyId: property.id,
           guestName: formData.fullName,
           guestEmail: formData.email,
@@ -167,6 +165,9 @@ export function BookingView({
       if (!bookingData.success) {
         throw new Error(bookingData.error || 'Failed to create booking');
       }
+
+      // The server generates the reference ID
+      const refId: string = bookingData.booking.referenceId;
 
       // Step 2: Create the Razorpay order (amount comes from the booking on the server)
       const orderResult = await createRazorpayOrderAPI({ bookingReferenceId: refId });
