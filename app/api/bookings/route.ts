@@ -116,7 +116,8 @@ export async function POST(request: NextRequest) {
     }
 
     // Sanitize data to prevent injection attacks
-    const sanitizedData = sanitizeBookingData(body);
+    // propertyName comes from Sanity, not from the browser
+    const sanitizedData = sanitizeBookingData({ ...body, propertyName: property.title });
 
     // Bookings are ALWAYS created as pending/unpaid. They are confirmed only by
     // /api/razorpay/verify-payment after the payment is verified with Razorpay.
