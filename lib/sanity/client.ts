@@ -10,6 +10,9 @@ export const client = createClient({
   apiVersion: '2024-01-01',
   token: readToken,
   useCdn: !readToken,
+  // IMPORTANT: with a token, older API versions default to the 'raw' perspective, which
+  // also returns unpublished DRAFT documents (duplicates on the live site). Only show published.
+  perspective: 'published',
 });
 
 // Write client (server-side only, with token for mutations)
