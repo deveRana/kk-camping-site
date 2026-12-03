@@ -158,7 +158,10 @@ export async function POST(request: NextRequest) {
 
       // Payment details
       amount: Number(payment.amount) / 100, // Convert paise to INR
-      paymentType: 'full',
+      paymentType:
+        booking.totalAmount && Number(payment.amount) / 100 < booking.totalAmount
+          ? 'advance'
+          : 'full',
       paymentMethod: mapPaymentMethod(payment),
       paymentStatus: 'success',
       currency: payment.currency || 'INR',
