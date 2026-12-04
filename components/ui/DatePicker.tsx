@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { formatStayDate, parseDateParts, parseLocalDate } from '@/lib/dates';
 
 export interface DatePickerProps {
   label?: string;
@@ -29,7 +30,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const parsedDate = value ? new Date(value) : null;
+  const parsedDate = value ? parseLocalDate(value) : null;
   const initialViewDate = parsedDate || new Date();
 
   const [currentYear, setCurrentYear] = useState(initialViewDate.getFullYear());
@@ -120,9 +121,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
 
   const formatDisplayDate = (dateStr: string) => {
     if (!dateStr) return '';
-    const d = new Date(dateStr);
-    if (isNaN(d.getTime())) return '';
-    return d.toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
+    return parseDateParts(dateStr) ? formatStayDate(dateStr) : '';
   };
 
   const handleSelectDay = (day: number) => {
@@ -135,11 +134,12 @@ export const DatePicker: React.FC<DatePickerProps> = ({
 
   const isSelected = (day: number) => {
     if (!value) return false;
-    const d = new Date(value);
+    const parts = parseDateParts(value);
+    if (!parts) return false;
     return (
-      d.getFullYear() === currentYear &&
-      d.getMonth() === currentMonth &&
-      d.getDate() === day
+      parts.year === currentYear &&
+      parts.month - 1 === currentMonth &&
+      parts.day === day
     );
   };
 
@@ -154,9 +154,10 @@ export const DatePicker: React.FC<DatePickerProps> = ({
 
   const isDisabled = (day: number) => {
     if (!minDate) return false;
-    const minD = new Date(minDate);
+    const minD = parseLocalDate(minDate);
+    if (!minD) return false;
     const thisD = new Date(currentYear, currentMonth, day);
-    return thisD < new Date(minD.getFullYear(), minD.getMonth(), minD.getDate());
+    return thisD < minD;
   };
 
   return (

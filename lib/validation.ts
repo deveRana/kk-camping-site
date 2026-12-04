@@ -3,6 +3,8 @@
  * Protects against XSS, injection, and invalid data
  */
 
+import { parseDateParts } from '@/lib/dates';
+
 export function validateEmail(email: string): boolean {
   // Strict charset: also blocks <, >, quotes and & so the value is safe inside HTML emails
   const emailRegex = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
@@ -34,33 +36,26 @@ export function validateReferenceId(refId: string): boolean {
 }
 
 export function validateDate(dateString: string): boolean {
-  // Validates YYYY-MM-DD format and checks if it's a valid date
-  const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
-  if (!dateRegex.test(dateString)) return false;
-
-  const date = new Date(dateString);
-  return !isNaN(date.getTime());
+  // Validates YYYY-MM-DD format and checks if it's a valid calendar date
+  return parseDateParts(dateString) !== null;
 }
 
 export function validateDateNotPast(dateString: string): boolean {
-  // Check if date is today or in the future
+  // Check if date is today or in the future in IST (Asia/Kolkata)
   if (!validateDate(dateString)) return false;
 
-  const date = new Date(dateString);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0); // Reset time to compare only dates
+  const todayIST = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+  }).format(new Date());
 
-  return date >= today;
+  return dateString >= todayIST;
 }
 
 export function validateCheckInCheckOut(checkIn: string, checkOut: string): boolean {
   // Validates that check-out is after check-in
   if (!validateDate(checkIn) || !validateDate(checkOut)) return false;
 
-  const checkInDate = new Date(checkIn);
-  const checkOutDate = new Date(checkOut);
-
-  return checkOutDate > checkInDate;
+  return checkOut > checkIn;
 }
 
 export interface ValidationResult {

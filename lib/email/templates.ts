@@ -3,6 +3,7 @@ import { invoiceUrl } from '@/lib/invoice-token';
  * Clean Email Templates for Lakeora Camping & Cafe
  * Minimal design with essential info + invoice download
  */
+import { formatBookingDateIST, formatStayDate } from '@/lib/dates';
 
 interface BookingDetails {
   referenceId: string;
@@ -27,36 +28,6 @@ interface BookingDetails {
   remainingAmount?: number;
   paymentMethod: string;
   bookingDate: string;
-}
-
-function formatBookingDateTime(dateValue: string): string {
-  const parsed = new Date(dateValue);
-  if (Number.isNaN(parsed.getTime())) return dateValue;
-
-  return parsed.toLocaleString('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'Asia/Kolkata',
-  });
-}
-
-function formatStayDate(dateValue: string): string {
-  // Parse YYYY-MM-DD safely without timezone shift
-  const parts = dateValue.split('-').map(Number);
-  if (parts.length === 3 && parts.every((n) => !Number.isNaN(n))) {
-    const [year, month, day] = parts;
-    const utcDate = new Date(Date.UTC(year, month - 1, day));
-    return utcDate.toLocaleDateString('en-IN', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-      timeZone: 'UTC',
-    });
-  }
-  return dateValue;
 }
 
 const emailStyles = `
@@ -292,7 +263,7 @@ export function generateGuestConfirmationEmail(booking: BookingDetails): string 
         </div>
         <div class="info-row">
           <div class="info-label">Booking Date</div>
-          <div class="info-value">${formatBookingDateTime(booking.bookingDate)}</div>
+          <div class="info-value">${formatBookingDateIST(booking.bookingDate)}</div>
         </div>
         <div class="info-row">
           <div class="info-label">Guests</div>
@@ -427,7 +398,7 @@ export function generateAdminNotificationEmail(booking: BookingDetails): string 
     <div class="content">
       <h1 class="title" style="color: #1e40af;">New Reservation Received</h1>
       <p class="subtitle">
-        Booked on ${formatBookingDateTime(booking.bookingDate)}
+        Booked on ${formatBookingDateIST(booking.bookingDate)}
       </p>
 
       <!-- Reference Number -->
@@ -472,7 +443,7 @@ export function generateAdminNotificationEmail(booking: BookingDetails): string 
       <div class="info-grid">
         <div class="info-row">
           <div class="info-label">Booking Date</div>
-          <div class="info-value">${formatBookingDateTime(booking.bookingDate)}</div>
+          <div class="info-value">${formatBookingDateIST(booking.bookingDate)}</div>
         </div>
         <div class="info-row">
           <div class="info-label">Property</div>

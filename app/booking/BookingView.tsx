@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { DatePicker } from '@/components/ui/DatePicker';
 import { Input } from '@/components/ui/Input';
 import { useToast } from '@/components/toast/useToast';
+import { formatStayDate, getTodayIsoLocal } from '@/lib/dates';
 import {
   createRazorpayOrderAPI,
   openRazorpayCheckout,
@@ -42,7 +43,7 @@ export function BookingView({
     }
   };
 
-  const todayIso = new Date().toISOString().split('T')[0];
+  const todayIso = getTodayIsoLocal();
 
   const [formData, setFormData] = useState({
     fullName: '',
@@ -205,7 +206,9 @@ export function BookingView({
                 type: 'success',
                 message: 'Payment verified! Redirecting to confirmation...',
               });
-              router.push(`/booking/confirmed?referenceId=${refId}&propertyId=${property.id}`);
+              router.push(
+                `/booking/confirmed?referenceId=${encodeURIComponent(refId)}&propertyId=${encodeURIComponent(property.id)}&checkIn=${encodeURIComponent(checkIn)}&checkOut=${encodeURIComponent(checkOut)}`
+              );
             } else {
               throw new Error(verifyResult.error || 'Payment verification failed');
             }
@@ -578,11 +581,11 @@ export function BookingView({
               <div className="grid grid-cols-2 gap-3 text-xs pt-4 border-t border-mist">
                 <div>
                   <span className="text-forest-deep/60 block">Check-in</span>
-                  <span className="font-semibold text-forest-deep">{checkIn || 'Not selected'}</span>
+                  <span className="font-semibold text-forest-deep">{checkIn ? formatStayDate(checkIn) : 'Not selected'}</span>
                 </div>
                 <div>
                   <span className="text-forest-deep/60 block">Check-out</span>
-                  <span className="font-semibold text-forest-deep">{checkOut || 'Not selected'}</span>
+                  <span className="font-semibold text-forest-deep">{checkOut ? formatStayDate(checkOut) : 'Not selected'}</span>
                 </div>
               </div>
             )}

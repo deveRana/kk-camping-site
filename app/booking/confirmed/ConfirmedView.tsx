@@ -4,9 +4,21 @@ import React from 'react';
 import Link from 'next/link';
 import type { Property } from '@/types';
 import { Button } from '@/components/ui/Button';
-import { useToast } from '@/components/toast/useToast';
+import { formatBookingDateIST, formatStayDate } from '@/lib/dates';
 
-export function BookingConfirmedView({ property, refId }: { property: Property; refId: string }) {
+export function BookingConfirmedView({
+  property,
+  refId,
+  checkInDate,
+  checkOutDate,
+  bookingDate,
+}: {
+  property: Property;
+  refId: string;
+  checkInDate?: string;
+  checkOutDate?: string;
+  bookingDate?: string;
+}) {
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8 text-center">
       {/* Success Badge Banner */}
@@ -43,12 +55,24 @@ export function BookingConfirmedView({ property, refId }: { property: Property; 
             <div className="grid grid-cols-2 gap-4 pt-3 text-xs">
               <div>
                 <span className="text-forest-deep/60 block uppercase font-semibold">Check-in</span>
-                <span className="font-bold text-forest-deep text-sm">4:00 PM · Oct 15, 2026</span>
+                <span className="font-bold text-forest-deep text-sm">
+                  {checkInDate ? `4:00 PM · ${formatStayDate(checkInDate)}` : '4:00 PM'}
+                </span>
               </div>
               <div>
                 <span className="text-forest-deep/60 block uppercase font-semibold">Check-out</span>
-                <span className="font-bold text-forest-deep text-sm">11:00 AM · Oct 17, 2026</span>
+                <span className="font-bold text-forest-deep text-sm">
+                  {checkOutDate ? `11:00 AM · ${formatStayDate(checkOutDate)}` : '11:00 AM'}
+                </span>
               </div>
+              {bookingDate && (
+                <div className="col-span-2">
+                  <span className="text-forest-deep/60 block uppercase font-semibold">Booking Date</span>
+                  <span className="font-bold text-forest-deep text-sm">
+                    {formatBookingDateIST(bookingDate)}
+                  </span>
+                </div>
+              )}
             </div>
           </div>
         </div>

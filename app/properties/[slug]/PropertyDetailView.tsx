@@ -13,6 +13,7 @@ import { PropertyCard } from '@/components/sections/PropertyCard';
 import { useModal } from '@/components/modal/useModal';
 import { LightboxModalContent } from '@/components/sections/LightboxModalContent';
 import { useToast } from '@/components/toast/useToast';
+import { getTodayIsoLocal } from '@/lib/dates';
 
 /** Line icons keyed by the amenity `icon` value stored in Sanity. */
 const AMENITY_ICONS: Record<string, string> = {
@@ -270,13 +271,13 @@ export function PropertyDetailView({
                     placeholder="Select Check-in"
                     value={checkIn}
                     onChange={handleCheckInChange}
-                    minDate={new Date().toISOString().split('T')[0]} // Prevent past dates
+                    minDate={getTodayIsoLocal()} // Prevent past dates
                   />
                   <DatePicker
                     label="Check-out Date *"
                     placeholder="Select Check-out"
                     value={checkOut}
-                    minDate={checkIn || new Date().toISOString().split('T')[0]} // Minimum is check-in or today
+                    minDate={checkIn || getTodayIsoLocal()} // Minimum is check-in or today
                     onChange={setCheckOut}
                   />
                   <div>

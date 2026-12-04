@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { getBookingByRef } from '@/lib/sanity/data';
 import { isValidInvoiceToken } from '@/lib/invoice-token';
+import { formatBookingDateIST, formatStayDate } from '@/lib/dates';
 
 export default async function InvoicePage({
   searchParams,
@@ -34,7 +35,7 @@ export default async function InvoicePage({
             <div className="text-right">
               <h2 className="text-2xl font-bold text-gray-900 mb-2">INVOICE</h2>
               <p className="text-sm text-gray-600">
-                Date: {new Date(booking.bookingDate || '').toLocaleDateString('en-IN')}
+                Date: {formatBookingDateIST(booking.bookingDate || '', false)}
               </p>
               <p className="text-sm font-mono font-bold text-forest mt-1">
                 {booking.referenceId}
@@ -97,7 +98,7 @@ export default async function InvoicePage({
                   <tr className="border-b border-gray-200">
                     <td className="py-3 text-gray-600">Check-in</td>
                     <td className="py-3 text-right font-semibold text-gray-900">
-                      {booking.checkInDate} at 4:00 PM
+                      {formatStayDate(booking.checkInDate)} at 4:00 PM
                     </td>
                   </tr>
                 )}
@@ -105,7 +106,7 @@ export default async function InvoicePage({
                   <tr className="border-b border-gray-200">
                     <td className="py-3 text-gray-600">Check-out</td>
                     <td className="py-3 text-right font-semibold text-gray-900">
-                      {booking.checkOutDate} at 11:00 AM
+                      {formatStayDate(booking.checkOutDate)} at 11:00 AM
                     </td>
                   </tr>
                 )}

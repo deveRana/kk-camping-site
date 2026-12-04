@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { client } from '@/lib/sanity/client';
 import { isValidInvoiceToken } from '@/lib/invoice-token';
 import { getClientIp, rateLimit } from '@/lib/rate-limit';
+import { formatBookingDateIST, formatStayDate } from '@/lib/dates';
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -341,7 +342,7 @@ export async function GET(request: Request) {
         <div class="invoice-title">INVOICE</div>
         <div class="invoice-details">
           <div class="invoice-number">${booking.referenceId}</div>
-          <div class="invoice-date">Date: ${new Date(booking.bookingDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</div>
+          <div class="invoice-date">Date: ${formatBookingDateIST(booking.bookingDate, false)}</div>
         </div>
       </div>
     </div>
@@ -391,13 +392,13 @@ export async function GET(request: Request) {
           ${booking.checkInDate ? `
           <div class="info-row">
             <div class="info-label">Check-in Date</div>
-            <div class="info-value">${booking.checkInDate} at 4:00 PM</div>
+            <div class="info-value">${formatStayDate(booking.checkInDate)} at 4:00 PM</div>
           </div>
           ` : ''}
           ${booking.checkOutDate ? `
           <div class="info-row">
             <div class="info-label">Check-out Date</div>
-            <div class="info-value">${booking.checkOutDate} at 11:00 AM</div>
+            <div class="info-value">${formatStayDate(booking.checkOutDate)} at 11:00 AM</div>
           </div>
           ` : ''}
           <div class="info-row">
