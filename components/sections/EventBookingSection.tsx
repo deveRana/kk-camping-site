@@ -196,8 +196,8 @@ export function EventBookingSection({ eventSlug, eventName, checkInDate, checkOu
           </p>
         </div>
 
-        <form onSubmit={handleBook} className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-          <div className="lg:col-span-2 space-y-6">
+        <form onSubmit={handleBook} className="max-w-4xl mx-auto w-full">
+          <div className="space-y-6">
             {/* Progress */}
             <ol className="flex items-center gap-2 text-xs font-semibold">
               {["Stay", "Guests", "Details"].map((label, i) => {
@@ -356,68 +356,32 @@ export function EventBookingSection({ eventSlug, eventName, checkInDate, checkOu
                   Continue →
                 </button>
               )}
+              {step === 3 && (
+                <button
+                  type="submit"
+                  disabled={busy || !stay}
+                  className="rounded-xl bg-sage text-forest-deep font-semibold px-7 py-3 text-sm hover:bg-white transition active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  {busy ? 'Processing… please wait' : `Pay ${inr(advance)} & Reserve`}
+                </button>
+              )}
             </div>
-          </div>
 
-          {/* Summary */}
-          <aside className="lg:sticky lg:top-28 bg-white rounded-2xl p-6 text-forest-deep space-y-5 shadow-xl">
-            <h3 className="font-display text-xl font-semibold border-b border-mist pb-3">Your booking</h3>
-            {stay && (
-              <div className="flex gap-3">
-                <img src={stay.image} alt={stay.title} className="w-16 h-16 rounded-xl object-cover border border-mist" />
-                <div className="min-w-0">
-                  <p className="font-semibold text-sm leading-tight">{stay.title}</p>
-                  <p className="text-xs text-forest-deep/60 mt-1">
-                    {guests} {guests === 1 ? 'guest' : 'guests'} · {veg} veg · {nonVeg} non-veg
-                  </p>
-                </div>
-              </div>
-            )}
-            <div className="grid grid-cols-2 gap-3 text-xs pt-4 border-t border-mist">
-              <div>
-                <span className="text-forest-deep/60 block">Check-in · 4 PM</span>
-                <span className="font-semibold">{formatStayDate(checkInDate)}</span>
-              </div>
-              <div>
-                <span className="text-forest-deep/60 block">Check-out · 11 AM</span>
-                <span className="font-semibold">{formatStayDate(checkOutDate)}</span>
-              </div>
-            </div>
-            <div className="space-y-2 text-sm pt-4 border-t border-mist">
-              <div className="flex justify-between text-forest-deep/80">
-                <span>{guests} × {inr(stay?.price ?? 0)}</span>
-                <span>{inr(total)}</span>
-              </div>
-              <div className="flex justify-between font-bold text-forest text-base pt-2 border-t border-mist">
-                <span>Total</span>
-                <span>{inr(total)}</span>
-              </div>
-              <div className="rounded-xl bg-green-50 border border-green-200 p-3 space-y-1.5 mt-2">
-                <div className="flex justify-between font-bold text-green-700">
-                  <span>Pay now (50%)</span>
-                  <span>{inr(advance)}</span>
-                </div>
-                <div className="flex justify-between text-xs font-semibold text-amber-700">
-                  <span>Pay on arrival</span>
-                  <span>{inr(remaining)}</span>
-                </div>
-              </div>
+            {/* Price strip */}
+            <div className="rounded-2xl bg-white/10 border border-white/15 px-5 py-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-sm">
+              <span className="text-white/80">
+                {stay?.title} · {guests} {guests === 1 ? 'guest' : 'guests'} × {inr(stay?.price ?? 0)}
+              </span>
+              <span className="flex flex-wrap items-center gap-x-5 gap-y-1">
+                <span>Total <strong className="text-base">{inr(total)}</strong></span>
+                <span className="text-sage">Pay now (50%) <strong className="text-base">{inr(advance)}</strong></span>
+                <span className="text-white/60">On arrival {inr(remaining)}</span>
+              </span>
             </div>
             {step === 3 && (
-            <>
-            <button
-              type="submit"
-              disabled={busy || !stay}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-forest hover:bg-forest-dark text-white font-semibold py-3.5 shadow-md transition active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed"
-            >
-              {busy ? 'Processing… please wait' : `Pay ${inr(advance)} & Reserve`}
-            </button>
-            <p className="text-[11px] text-center text-forest-deep/60">
-              🔒 Secure payment via Razorpay · UPI, cards, net banking
-            </p>
-            </>
+              <p className="text-[11px] text-center text-white/60">🔒 Secure payment via Razorpay · UPI, cards, net banking</p>
             )}
-          </aside>
+          </div>
         </form>
       </div>
     </section>
