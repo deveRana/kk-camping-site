@@ -2,6 +2,11 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { Badge } from '@/components/ui/Badge';
+import { EventBookingSection } from '@/components/sections/EventBookingSection';
+import { getProperties } from '@/lib/sanity/data';
+import { getEvent, getEventPrice } from '@/lib/events';
+
+export const revalidate = 60;
 
 const SLUG = 'new-year-camping-party-2027-pawna-lake';
 const PHONE = '+917499757607';
@@ -128,7 +133,19 @@ function Timeline({ items }: { items: typeof DAY_1 }) {
   );
 }
 
-export default function NewYearCampingParty2027Page() {
+export default async function NewYearCampingParty2027Page() {
+  const event = getEvent(SLUG)!;
+  const properties = await getProperties();
+  const stays = properties.map((p) => ({
+    id: p.id,
+    title: p.title,
+    category: p.category,
+    image: p.coverImage,
+    price: getEventPrice(event, p.slug, p.price),
+    capacity: p.capacity,
+    features: p.features.slice(0, 3),
+  }));
+
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Event',
@@ -165,8 +182,8 @@ export default function NewYearCampingParty2027Page() {
             Welcome 2027 under a blanket of stars, around a cozy campfire, with live DJ music, barbecue and fire crackers.
           </p>
           <div className="flex flex-wrap gap-3 pt-2">
-            <a href={`tel:${PHONE}`} className="inline-flex items-center justify-center font-semibold rounded-xl px-7 py-3.5 text-base bg-forest hover:bg-forest-dark text-white shadow-md transition">
-              Call to Book
+            <a href="#book" className="inline-flex items-center justify-center font-semibold rounded-xl px-7 py-3.5 text-base bg-forest hover:bg-forest-dark text-white shadow-md transition">
+              Book Your Spot
             </a>
             <a href="#itinerary" className="inline-flex items-center justify-center font-semibold rounded-xl px-7 py-3.5 text-base border-2 border-white text-white hover:bg-white hover:text-forest-deep transition">
               View Itinerary
@@ -271,22 +288,33 @@ export default function NewYearCampingParty2027Page() {
               <p className="eyebrow text-forest">Reserve your spot</p>
               <h3 className="font-display text-2xl font-semibold text-forest-deep">New Year 2027 Camping</h3>
               <p className="text-sm text-forest-deep/70">31 Dec 2026 · 4:00 PM to 1 Jan 2027 · 11:00 AM</p>
-              <a href={`tel:${PHONE}`} className="flex w-full items-center justify-center font-semibold rounded-xl px-5 py-3 text-sm bg-forest hover:bg-forest-dark text-white shadow-md transition">
+              <a href="#book" className="flex w-full items-center justify-center font-semibold rounded-xl px-5 py-3 text-sm bg-forest hover:bg-forest-dark text-white shadow-md transition">
+                Book Your Spot
+              </a>
+              <a href={`tel:${PHONE}`} className="flex w-full items-center justify-center font-semibold rounded-xl px-5 py-3 text-sm border-2 border-forest text-forest hover:bg-forest hover:text-white transition">
                 Call {PHONE.replace('+91', '+91 ')}
               </a>
-              <Link href="/contact" className="flex w-full items-center justify-center font-semibold rounded-xl px-5 py-3 text-sm border-2 border-forest text-forest hover:bg-forest hover:text-white transition">
+              <Link href="/contact" className="flex w-full items-center justify-center font-semibold rounded-xl px-5 py-3 text-sm text-forest-deep/70 hover:text-forest transition">
                 Send an enquiry
               </Link>
               <p className="text-xs text-forest-deep/60">Travel to the campsite is not included.</p>
             </div>
           </aside>
         </div>
+
+        <EventBookingSection
+          eventSlug={event.slug}
+          eventName={event.name}
+          checkInDate={event.checkInDate}
+          checkOutDate={event.checkOutDate}
+          stays={stays}
+        />
       </div>
 
       {/* Mobile sticky bar */}
       <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-mist p-3 flex gap-3">
-        <a href={`tel:${PHONE}`} className="flex-1 text-center font-semibold rounded-xl px-4 py-3 text-sm bg-forest text-white">
-          Call to Book
+        <a href="#book" className="flex-1 text-center font-semibold rounded-xl px-4 py-3 text-sm bg-forest text-white">
+          Book Now
         </a>
         <Link href="/contact" className="flex-1 text-center font-semibold rounded-xl px-4 py-3 text-sm border-2 border-forest text-forest">
           Enquire

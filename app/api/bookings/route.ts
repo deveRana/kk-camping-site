@@ -4,6 +4,7 @@ import { sendBookingEmails } from '@/lib/email/client';
 import { generateGuestConfirmationEmail, generateAdminNotificationEmail } from '@/lib/email/templates';
 import { validateBookingData, sanitizeBookingData } from '@/lib/validation';
 import { randomInt } from 'crypto';
+import { getEvent, getEventPrice } from '@/lib/events';
 import { getClientIp, rateLimit } from '@/lib/rate-limit';
 
 export async function POST(request: NextRequest) {
@@ -36,12 +37,22 @@ export async function POST(request: NextRequest) {
       numberOfGuests,
       vegCount,
       nonVegCount,
-      checkInDate,
-      checkOutDate,
-      notes,
+      notes: rawNotes,
+      eventSlug,
       dataConsent,
       consentTimestamp,
     } = body;
+
+    // Event bookings: dates are fixed by the event, never taken from the browser.
+    const event = eventSlug ? getEvent(String(eventSlug)) : null;
+    if (eventSlug && !event) {
+      return NextResponse.json({ error: 'Event not found' }, { status: 404 });
+    }
+    const checkInDate: string = event ? event.checkInDate : body.checkInDate;
+    const checkOutDate: string = event ? event.checkOutDate : body.checkOutDate;
+    const notes: string | undefined = event
+      ? `Event: ${event.name}${rawNotes ? ` | ${rawNotes}` : ''}`
+      : rawNotes;
 
     // Validate required fields
     if (!propertyId || !guestName || !guestEmail || !guestPhone || !numberOfGuests || !checkInDate || !checkOutDate) {
@@ -69,7 +80,7 @@ export async function POST(request: NextRequest) {
     // Prices are NEVER trusted from the browser: look the property up in Sanity
     // and compute everything on the server.
     const property = await writeClient.fetch(
-      `*[_type == "property" && _id == $id][0]{ title, category, price }`,
+      `*[_type == "property" && _id == $id][0]{ title, category, price, "slug": slug.current }`,
       { id: String(propertyId) }
     );
 
@@ -78,7 +89,8 @@ export async function POST(request: NextRequest) {
     }
 
     const guests = Number(numberOfGuests);
-    const basePrice = property.price * guests;
+    const unitPrice = event ? getEventPrice(event, property.slug, property.price) : property.price;
+    const basePrice = unitPrice * guests;
     const totalAmount = basePrice;
     const advanceAmount = Math.round(totalAmount * 0.5);
     const remainingAmount = totalAmount - advanceAmount;
@@ -103,6 +115,8 @@ export async function POST(request: NextRequest) {
     // Validate and sanitize input data (using the server-computed amounts)
     const validation = validateBookingData({
       ...body,
+      checkInDate,
+      checkOutDate,
       referenceId,
       basePrice,
       totalAmount,
@@ -117,7 +131,7 @@ export async function POST(request: NextRequest) {
 
     // Sanitize data to prevent injection attacks
     // propertyName comes from Sanity, not from the browser
-    const sanitizedData = sanitizeBookingData({ ...body, propertyName: property.title });
+    const sanitizedData = sanitizeBookingData({ ...body, notes, propertyName: property.title });
 
     // Bookings are ALWAYS created as pending/unpaid. They are confirmed only by
     // /api/razorpay/verify-payment after the payment is verified with Razorpay.
