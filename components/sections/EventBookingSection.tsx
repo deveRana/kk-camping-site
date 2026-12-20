@@ -66,6 +66,7 @@ export function EventBookingSection({ eventSlug, eventName, checkInDate, checkOu
   const [nonVeg, setNonVeg] = useState(0);
   const [form, setForm] = useState({ fullName: '', phone: '', email: '', city: '', notes: '', consent: false });
   const [busy, setBusy] = useState(false);
+  const [step, setStep] = useState(1);
 
   const stay = useMemo(() => stays.find((s) => s.id === stayId), [stays, stayId]);
   const veg = guests - nonVeg;
@@ -79,11 +80,22 @@ export function EventBookingSection({ eventSlug, eventName, checkInDate, checkOu
     setNonVeg((v) => Math.min(v, g));
   };
 
+  const fail = (message: string) => {
+    showToast({ type: 'error', message });
+    return false;
+  };
+
+  const validateStep = (n: number) => {
+    if (n === 1 && !stay) return fail('Please choose a stay type.');
+    return true;
+  };
+
+  const goNext = () => {
+    if (validateStep(step)) setStep((x) => Math.min(3, x + 1));
+  };
+  const goBack = () => setStep((x) => Math.max(1, x - 1));
+
   const validate = () => {
-    const fail = (message: string) => {
-      showToast({ type: 'error', message });
-      return false;
-    };
     if (!stay) return fail('Please choose a stay type.');
     if (!form.fullName.trim()) return fail('Please enter your full name.');
     if (form.phone.replace(/\D/g, '').length < 10) return fail('Please enter a valid 10-digit phone number.');
@@ -94,6 +106,10 @@ export function EventBookingSection({ eventSlug, eventName, checkInDate, checkOu
 
   const handleBook = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (step < 3) {
+      goNext();
+      return;
+    }
     if (!validate() || !stay) return;
     setBusy(true);
 
@@ -182,7 +198,30 @@ export function EventBookingSection({ eventSlug, eventName, checkInDate, checkOu
 
         <form onSubmit={handleBook} className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
           <div className="lg:col-span-2 space-y-6">
+            {/* Progress */}
+            <ol className="flex items-center gap-2 text-xs font-semibold">
+              {["Stay", "Guests", "Details"].map((label, i) => {
+                const n = i + 1;
+                const done = step > n;
+                const active = step === n;
+                return (
+                  <li key={label} className="flex-1">
+                    <button
+                      type="button"
+                      disabled={n > step || busy}
+                      onClick={() => setStep(n)}
+                      className="w-full text-left space-y-1.5 disabled:cursor-default"
+                    >
+                      <span className={`block h-1.5 rounded-full transition-all ${done || active ? 'bg-sage' : 'bg-white/20'}`} />
+                      <span className={active ? 'text-white' : done ? 'text-sage' : 'text-white/50'}>{n}. {label}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+
             {/* 1. Stay type */}
+            {step === 1 && (
             <div className="bg-white rounded-2xl p-5 md:p-6 text-forest-deep space-y-5">
               <StepHeading n={1} title="Choose your stay type" />
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -223,8 +262,10 @@ export function EventBookingSection({ eventSlug, eventName, checkInDate, checkOu
                 })}
               </div>
             </div>
+            )}
 
             {/* 2. Guests & food */}
+            {step === 2 && (
             <div className="bg-white rounded-2xl p-5 md:p-6 text-forest-deep space-y-5">
               <StepHeading n={2} title="Guests & food preference" />
               <div className="flex flex-wrap items-center justify-between gap-4">
@@ -251,8 +292,10 @@ export function EventBookingSection({ eventSlug, eventName, checkInDate, checkOu
                 </div>
               </div>
             </div>
+            )}
 
             {/* 3. Details */}
+            {step === 3 && (
             <div className="bg-white rounded-2xl p-5 md:p-6 text-forest-deep space-y-5">
               <StepHeading n={3} title="Your details" />
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -287,6 +330,32 @@ export function EventBookingSection({ eventSlug, eventName, checkInDate, checkOu
                   <a href="/privacy" target="_blank" className="underline text-forest">Privacy Policy</a>.
                 </span>
               </label>
+            </div>
+            )}
+
+            {/* Step navigation */}
+            <div className="flex items-center justify-between gap-3">
+              {step > 1 ? (
+                <button
+                  type="button"
+                  onClick={goBack}
+                  disabled={busy}
+                  className="rounded-xl border border-white/30 text-white font-semibold px-5 py-3 text-sm hover:bg-white/10 transition disabled:opacity-50"
+                >
+                  ← Back
+                </button>
+              ) : (
+                <span />
+              )}
+              {step < 3 && (
+                <button
+                  type="button"
+                  onClick={goNext}
+                  className="rounded-xl bg-sage text-forest-deep font-semibold px-7 py-3 text-sm hover:bg-white transition active:scale-[0.98]"
+                >
+                  Continue →
+                </button>
+              )}
             </div>
           </div>
 
@@ -334,6 +403,8 @@ export function EventBookingSection({ eventSlug, eventName, checkInDate, checkOu
                 </div>
               </div>
             </div>
+            {step === 3 && (
+            <>
             <button
               type="submit"
               disabled={busy || !stay}
@@ -344,6 +415,8 @@ export function EventBookingSection({ eventSlug, eventName, checkInDate, checkOu
             <p className="text-[11px] text-center text-forest-deep/60">
               🔒 Secure payment via Razorpay · UPI, cards, net banking
             </p>
+            </>
+            )}
           </aside>
         </form>
       </div>
