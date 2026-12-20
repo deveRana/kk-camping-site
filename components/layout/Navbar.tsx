@@ -59,6 +59,9 @@ export const Navbar: React.FC = () => {
             <Link href="/gallery" className={`${linkColor} transition`}>
               Gallery
             </Link>
+            <Link href="/events/new-year-camping-party-2027-pawna-lake" className={`${linkColor} transition`}>
+              New Year 2027 🎉
+            </Link>
             <Link
               href="/properties"
               className="bg-forest hover:bg-forest-dark text-white px-5 py-2.5 rounded-xl font-semibold shadow transition active:scale-95"
@@ -106,6 +109,13 @@ export const Navbar: React.FC = () => {
               className="block py-2 text-forest-deep font-semibold"
             >
               Gallery
+            </Link>
+            <Link
+              href="/events/new-year-camping-party-2027-pawna-lake"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="block py-2 text-forest-deep font-semibold"
+            >
+              🎉 New Year 2027
             </Link>
             <Link
               href="/properties"
