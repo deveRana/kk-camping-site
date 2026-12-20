@@ -196,8 +196,8 @@ export function EventBookingSection({ eventSlug, eventName, checkInDate, checkOu
           </p>
         </div>
 
-        <form onSubmit={handleBook} className="max-w-4xl mx-auto w-full">
-          <div className="space-y-6">
+        <form onSubmit={handleBook} className="w-full">
+          <div className={`space-y-6 w-full ${step === 1 ? "" : "max-w-4xl mx-auto"}`}>
             {/* Progress */}
             <ol className="flex items-center gap-2 text-xs font-semibold">
               {["Stay", "Guests", "Details"].map((label, i) => {
@@ -224,7 +224,10 @@ export function EventBookingSection({ eventSlug, eventName, checkInDate, checkOu
             {step === 1 && (
             <div className="bg-white rounded-2xl p-5 md:p-6 text-forest-deep space-y-5">
               <StepHeading n={1} title="Choose your stay type" />
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div
+                className="grid grid-cols-1 sm:grid-cols-2 lg:[grid-template-columns:repeat(var(--cols),minmax(0,1fr))] gap-4"
+                style={{ "--cols": Math.min(6, Math.max(2, Math.ceil(stays.length / 2))) } as React.CSSProperties}
+              >
                 {stays.map((s) => {
                   const active = s.id === stayId;
                   return (
@@ -237,7 +240,7 @@ export function EventBookingSection({ eventSlug, eventName, checkInDate, checkOu
                         active ? 'border-forest shadow-lg ring-4 ring-forest/15' : 'border-mist hover:border-forest/50'
                       }`}
                     >
-                      <div className="relative h-36 overflow-hidden">
+                      <div className="relative h-32 overflow-hidden">
                         <img src={s.image} alt={s.title} className="w-full h-full object-cover group-hover:scale-105 transition duration-500" loading="lazy" />
                         <span className="absolute top-3 left-3 bg-white/90 text-forest-deep text-[11px] font-semibold px-2.5 py-1 rounded-full">
                           {s.category}
