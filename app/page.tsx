@@ -6,7 +6,6 @@ import { TestimonialSection } from '@/components/sections/TestimonialSection';
 import { getFaqs, getGallery, getProperties, getTestimonials } from '@/lib/sanity/data';
 import { Accordion } from '@/components/ui/Accordion';
 import { Badge } from '@/components/ui/Badge';
-import { EventPromoBanner } from '@/components/sections/EventPromoBanner';
 
 export const revalidate = 60;
 
@@ -24,9 +23,6 @@ export default async function HomePage() {
     <div className="space-y-16 pb-16">
       {/* Hero Section */}
       <HeroSection />
-
-      {/* Event promo (temporary) */}
-      <EventPromoBanner />
 
       {/* Feature Highlights Grid */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">

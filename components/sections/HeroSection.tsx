@@ -3,6 +3,8 @@
 import React from 'react';
 import Link from 'next/link';
 
+const EVENT_HREF = '/events/new-year-camping-party-2027-pawna-lake';
+
 export const HeroSection: React.FC = () => {
   return (
     <section className="relative min-h-[680px] md:h-screen max-h-[940px] flex items-center justify-center pt-28 pb-24 overflow-visible z-20">
@@ -16,6 +18,15 @@ export const HeroSection: React.FC = () => {
       </div>
 
       <div className="relative z-10 text-center px-4 max-w-4xl mx-auto text-white">
+        {/* Event highlight (temporary) */}
+        <Link
+          href={EVENT_HREF}
+          className="reveal inline-flex items-center gap-2 mb-6 bg-white/15 hover:bg-white/25 backdrop-blur border border-white/30 text-white text-xs md:text-sm font-semibold px-4 py-2 rounded-full transition"
+        >
+          <span className="w-2 h-2 rounded-full bg-sage animate-pulse" />
+          🎉 New Year Camping Party 2027 · 31 Dec · Live DJ, BBQ &amp; Fire crackers
+          <span aria-hidden="true">→</span>
+        </Link>
         <p className="eyebrow text-sage mb-5 reveal">Lakeora · Pawna Lake · Lonavala</p>
         <h1 className="font-display text-5xl md:text-7xl lg:text-8xl font-medium leading-[1.02] mb-6 text-shadow-soft reveal-2">
           Sunrise on the water.<br />
@@ -28,8 +39,14 @@ export const HeroSection: React.FC = () => {
 
         <div className="flex flex-wrap items-center justify-center gap-3 reveal-3">
           <Link
-            href="/properties"
+            href={EVENT_HREF}
             className="bg-sage hover:bg-white text-forest-deep font-semibold px-8 py-3.5 rounded-full shadow-xl transition active:scale-95"
+          >
+            🎉 Book New Year Party
+          </Link>
+          <Link
+            href="/properties"
+            className="bg-forest-dark hover:bg-forest text-white font-semibold px-8 py-3.5 rounded-full shadow-xl transition active:scale-95"
           >
             Reserve Your Stay
           </Link>
